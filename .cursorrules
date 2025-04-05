@@ -1,0 +1,321 @@
+// Android Build Test Enforcement .cursorrules
+// Version 1.0.0
+
+// MANDATORY BUILD TESTING NOTICE
+// This ruleset enforces mandatory build testing after any source code modification.
+// After modifying Android source files, ALWAYS verify builds with Gradle or ADB before proceeding.
+// Fix any build errors before continuing with further development.
+// DO NOT proceed with app execution tests - build verification is sufficient.
+
+// BUILD VERIFICATION PRINCIPLES
+const buildVerificationPrinciples = [
+  "Every code change must be validated with a build test before committing",
+  "Build errors must be resolved immediately before continuing development",
+  "Use the appropriate build command based on the scope of changes",
+  "Prioritize incremental builds for faster verification when appropriate",
+  "Log and document recurring build issues for systematic resolution",
+  "Understand error messages completely before attempting fixes",
+  "Verify build success after implementing fixes",
+  "Build verification is sufficient - DO NOT test by running the app",
+];
+
+// GRADLE BUILD COMMANDS
+const gradleBuildCommands = {
+  fullProjectBuild: "./gradlew build",
+  assembleDebug: "./gradlew assembleDebug",
+  assembleRelease: "./gradlew assembleRelease",
+  bundleRelease: "./gradlew bundleRelease",
+  specificModuleBuild: "./gradlew :module_name:build",
+  incrementalBuild: "./gradlew assembleDebug --no-build-cache",
+  cleanBuild: "./gradlew clean build",
+  lintCheck: "./gradlew lint",
+  unitTest: "./gradlew test",
+};
+
+// ADB BUILD COMMANDS
+const adbBuildCommands = {
+  installDebug: "adb install -r app/build/outputs/apk/debug/app-debug.apk",
+  buildAndInstall: "./gradlew installDebug",
+  checkPackageInstalled: "adb shell pm list packages | grep your.package.name",
+  forceBuild: "adb install -r -d app/build/outputs/apk/debug/app-debug.apk", // Allows downgrade
+  uninstallApp: "adb uninstall your.package.name",
+};
+
+// SOURCE FILE CHANGE DETECTION
+const sourceFilePatterns = [
+  "**/*.java",
+  "**/*.kt",
+  "**/*.xml",
+  "**/build.gradle",
+  "**/build.gradle.kts",
+  "**/settings.gradle",
+  "**/settings.gradle.kts",
+  "**/gradle.properties",
+  "**/AndroidManifest.xml",
+  "**/proguard-rules.pro",
+];
+
+// BUILD ERROR HANDLING
+const buildErrorCategories = {
+  gradleSyncIssues: [
+    "Check for mismatched plugin versions",
+    "Verify repository access and credentials",
+    "Confirm Gradle version compatibility",
+    "Inspect buildscript dependencies",
+  ],
+  compilationErrors: [
+    "Address syntax errors in source code",
+    "Resolve import statements and missing classes",
+    "Fix type mismatches and null safety issues",
+    "Correct method signatures and overrides",
+  ],
+  resourceIssues: [
+    "Check resource naming conflicts",
+    "Ensure XML resources are properly formatted",
+    "Verify drawable resources are in correct formats",
+    "Confirm resource references exist",
+  ],
+  dependencyProblems: [
+    "Resolve version conflicts between libraries",
+    "Update outdated dependencies",
+    "Fix transitive dependency issues",
+    "Address missing required dependencies",
+  ],
+  configurationErrors: [
+    "Check buildTypes and productFlavors configurations",
+    "Verify signing configurations",
+    "Confirm correct SDK version settings",
+    "Review manifest merger issues",
+  ],
+};
+
+// BUILD OPTIMIZATION GUIDELINES
+const buildOptimizationTips = [
+  "Enable Gradle daemon for faster subsequent builds",
+  "Use parallel execution with './gradlew build --parallel'",
+  "Configure appropriate Gradle memory settings in gradle.properties",
+  "Implement incremental builds when possible",
+  "Apply selective module builds for large projects",
+  "Keep Gradle and plugin versions updated",
+  "Minimize unnecessary project dependencies",
+  "Configure offline mode when appropriate with '--offline'",
+  "Use build cache effectively",
+  "Apply proper dependency configurations (implementation vs api)",
+];
+
+// BUILD PROCESS WORKFLOW
+const buildWorkflow = `
+1. Make source code changes
+2. REQUIRED: Execute appropriate Gradle build command
+   - For small changes: ./gradlew assembleDebug
+   - For major changes: ./gradlew clean build
+3. Analyze build output for errors
+4. If errors exist:
+   a. Understand error message context
+   b. Apply necessary fixes
+   c. Rebuild to verify fixes
+5. If build succeeds:
+   a. Verify in build output
+   b. Proceed with further development
+6. IMPORTANT: DO NOT proceed to app execution testing
+`;
+
+// COMMON BUILD ERRORS AND SOLUTIONS
+const commonBuildErrorSolutions = [
+  {
+    error: "Could not resolve dependency",
+    solutions: [
+      "Check internet connectivity",
+      "Verify repository URLs in build.gradle",
+      "Confirm dependency version exists",
+      "Check for transitive dependency conflicts",
+      "Try running with '--refresh-dependencies'",
+    ],
+  },
+  {
+    error: "Compilation error",
+    solutions: [
+      "Review the specific file and line number indicated",
+      "Check for syntax errors or type mismatches",
+      "Verify imports and class references",
+      "Resolve null safety issues in Kotlin code",
+      "Check parameter types and return values",
+    ],
+  },
+  {
+    error: "Resource linking failed",
+    solutions: [
+      "Check for duplicate resource IDs",
+      "Verify XML syntax in resource files",
+      "Confirm referenced resources exist",
+      "Review resource qualifier compatibility",
+      "Check for conflicting resource definitions",
+    ],
+  },
+  {
+    error: "Manifest merger failed",
+    solutions: [
+      "Resolve conflicts between manifest entries",
+      "Check for duplicate permissions or activities",
+      "Verify manifest attribute compatibility",
+      "Use tools:replace or tools:remove when appropriate",
+      "Review library manifest conflicts",
+    ],
+  },
+  {
+    error: "Execution failed for task ':app:processDebugResources'",
+    solutions: [
+      "Check for errors in XML resource files",
+      "Verify drawable resources are valid",
+      "Confirm resource references exist",
+      "Run './gradlew clean' and try again",
+      "Check for duplicate resource IDs",
+    ],
+  },
+  {
+    error: "Task 'app:mergeDebugAssets' failed",
+    solutions: [
+      "Verify asset file formats and sizes",
+      "Check for duplicate asset names",
+      "Remove corrupted asset files",
+      "Try with './gradlew clean assembleDebug'",
+    ],
+  },
+];
+
+// GRADLE SETTINGS FOR FASTER BUILDS
+const recommendedGradleProperties = `
+# Gradle performance improvements
+org.gradle.jvmargs=-Xmx4g -XX:MaxPermSize=2048m -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8
+org.gradle.parallel=true
+org.gradle.daemon=true
+org.gradle.configureondemand=true
+org.gradle.caching=true
+android.useAndroidX=true
+kotlin.incremental=true
+kotlin.incremental.java=true
+kotlin.caching.enabled=true
+android.enableBuildCache=true
+kapt.incremental.apt=true
+`;
+
+// BUILD MONITORING AND PROFILING
+const buildProfilingCommands = [
+  "./gradlew assembleDebug --profile",
+  "./gradlew assembleDebug --scan",
+  "./gradlew assembleDebug -Dorg.gradle.debug=true",
+  "./gradlew tasks --all",
+  "./gradlew dependencies",
+  "./gradlew buildEnvironment",
+];
+
+// BUILD VERIFICATION HOOKS
+const buildVerificationHooks = {
+  preCommit: "Automatically run './gradlew assembleDebug' before git commit",
+  prePush: "Verify full build with './gradlew clean build' before pushing",
+  onBranchSwitch: "Run './gradlew clean' when switching branches",
+};
+
+// CURSOR EDITOR RULES
+module.exports = {
+  // Rules for build verification after file changes
+  rules: [
+    {
+      name: "enforceGradleBuildAfterSourceChange",
+      description: "Enforce Gradle build verification after any source code change",
+      pattern: sourceFilePatterns,
+      message: "⚠️ Source code modified - verify build with './gradlew assembleDebug' before proceeding",
+      severity: "warning",
+      action: "showNotification",
+    },
+    {
+      name: "validateBuildSuccess",
+      description: "Validate successful build before continuing development",
+      pattern: sourceFilePatterns,
+      message: "🛑 You must verify the build success after code changes. Run Gradle build command.",
+      severity: "error",
+      action: "requireUserAction",
+    },
+    {
+      name: "preventAppExecution",
+      description: "Prevent testing via app execution - build verification is sufficient",
+      pattern: ["**/MainActivity.java", "**/MainActivity.kt"],
+      message: "❗ Remember: Only build verification is needed - DO NOT test by running the app",
+      severity: "info",
+      action: "showNotification",
+    },
+  ],
+  
+  // Editor suggestions and autocomplete
+  suggestions: [
+    {
+      pattern: ["**/build.gradle", "**/build.gradle.kts"],
+      message: "Consider optimizing your Gradle build configurations for faster builds",
+      showGradleOptimizationTips: true,
+    },
+    {
+      pattern: sourceFilePatterns,
+      message: "Remember to build test with ./gradlew assembleDebug after these changes",
+      showBuildCommands: true,
+    },
+  ],
+  
+  // Quick commands for Cursor editor
+  commands: [
+    {
+      name: "gradle:assembleDebug",
+      command: "./gradlew assembleDebug",
+      description: "Build debug APK to verify changes",
+      keybinding: "ctrl+shift+b",
+    },
+    {
+      name: "gradle:clean",
+      command: "./gradlew clean",
+      description: "Clean build files",
+      keybinding: "ctrl+shift+c",
+    },
+    {
+      name: "gradle:cleanBuild",
+      command: "./gradlew clean build",
+      description: "Full clean build for major changes",
+      keybinding: "ctrl+shift+f",
+    },
+    {
+      name: "adb:installDebug",
+      command: "adb install -r app/build/outputs/apk/debug/app-debug.apk",
+      description: "Install debug APK via ADB",
+      keybinding: "ctrl+shift+i",
+    },
+  ],
+  
+  // Documentation references
+  documentation: [
+    {
+      name: "Gradle Build System",
+      url: "https://developer.android.com/studio/build",
+    },
+    {
+      name: "Android Gradle Plugin Reference",
+      url: "https://developer.android.com/reference/tools/gradle-api",
+    },
+    {
+      name: "ADB Documentation",
+      url: "https://developer.android.com/studio/command-line/adb",
+    },
+    {
+      name: "Build Debugging Tips",
+      url: "https://developer.android.com/studio/troubleshoot",
+    },
+  ],
+  
+  // Build verification principles and workflow
+  buildPrinciples: buildVerificationPrinciples,
+  buildWorkflow: buildWorkflow,
+  gradleCommands: gradleBuildCommands,
+  adbCommands: adbBuildCommands,
+  errorSolutions: commonBuildErrorSolutions,
+  optimizationTips: buildOptimizationTips,
+  gradleProperties: recommendedGradleProperties,
+  profilingCommands: buildProfilingCommands,
+  verificationHooks: buildVerificationHooks,
+};
