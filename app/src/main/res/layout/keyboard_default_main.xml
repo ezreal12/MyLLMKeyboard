@@ -20,4 +20,8 @@
 	android:layout_height="wrap_content"
 	android:fadingEdge="vertical"
 	android:fadingEdgeLength="5dip">
+	
+	<!-- 메뉴 버튼 레이아웃 추가 -->
+	<include layout="@layout/keyboard_menu_buttons" />
+	
 </LinearLayout>

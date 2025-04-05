@@ -24,6 +24,9 @@ import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.TextView;
+import android.widget.Toast;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
 
 import org.greenrobot.eventbus.EventBus;
 
@@ -35,6 +38,13 @@ import io.rivmt.keyboard.openwnn.R;
 import io.rivmt.keyboard.openwnn.event.SoftKeyLongPressEvent;
 
 public class DefaultSoftKeyboardKOKR extends DefaultSoftKeyboard {
+
+	public static final int MENU_BUTTON_1 = 1001;
+	public static final int MENU_BUTTON_2 = 1002;
+	public static final int MENU_BUTTON_3 = 1003;
+	public static final int MENU_BUTTON_4 = 1004;
+	public static final int MENU_BUTTON_5 = 1005;
+	public static final int MENU_BUTTON_6 = 1006;
 
 	public static final int HARD_KEYMODE_LANG = 10000;
 	public static final int HARD_KEYMODE_LANG_ENGLISH = HARD_KEYMODE_LANG + LANG_EN;
@@ -696,6 +706,9 @@ public class DefaultSoftKeyboardKOKR extends DefaultSoftKeyboard {
 		mMainView = (ViewGroup) parent.getLayoutInflater().inflate(R.layout.keyboard_default_main, null);
 		mSubView = (ViewGroup) parent.getLayoutInflater().inflate(R.layout.keyboard_default_sub, null);
 
+		// 메뉴 버튼 초기화
+		initMenuButtons();
+		
 		boolean initialLaunch = pref.getBoolean("initial_launch", true);
 		if(initialLaunch) {
 			final View help = parent.getLayoutInflater().inflate(R.layout.initial_launch_helper, null);
@@ -711,7 +724,7 @@ public class DefaultSoftKeyboardKOKR extends DefaultSoftKeyboard {
 				}
 			});
 		}
-
+		
 		if (!mHardKeyboardHidden) {
 			if(mShowSubView) mMainView.addView(mSubView);
 			if(mShowNumKeyboardViewPortrait && mDisplayMode == PORTRAIT) mMainView.addView(mNumKeyboardView);
@@ -734,6 +747,88 @@ public class DefaultSoftKeyboardKOKR extends DefaultSoftKeyboard {
 		});
 
 		return mMainView;
+	}
+	
+	// 메뉴 버튼 초기화 메서드 추가
+	private void initMenuButtons() {
+		// 메뉴 버튼 스크롤뷰 가져오기
+		HorizontalScrollView menuScrollView = mMainView.findViewById(R.id.keyboard_menu_scrollview);
+		if (menuScrollView == null) return;
+		
+		// 메뉴 버튼 컨테이너 가져오기
+		LinearLayout menuContainer = menuScrollView.findViewById(R.id.keyboard_menu_container);
+		if (menuContainer == null) return;
+		
+		// 버튼 1 클릭 이벤트 처리
+		Button menuButton1 = menuContainer.findViewById(R.id.menu_button_1);
+		if (menuButton1 != null) {
+			menuButton1.setOnClickListener(new View.OnClickListener() {
+				@Override
+				public void onClick(View v) {
+					showToast("메뉴 버튼 1 클릭됨");
+				}
+			});
+		}
+		
+		// 버튼 2 클릭 이벤트 처리
+		Button menuButton2 = menuContainer.findViewById(R.id.menu_button_2);
+		if (menuButton2 != null) {
+			menuButton2.setOnClickListener(new View.OnClickListener() {
+				@Override
+				public void onClick(View v) {
+					showToast("메뉴 버튼 2 클릭됨");
+				}
+			});
+		}
+		
+		// 버튼 3 클릭 이벤트 처리
+		Button menuButton3 = menuContainer.findViewById(R.id.menu_button_3);
+		if (menuButton3 != null) {
+			menuButton3.setOnClickListener(new View.OnClickListener() {
+				@Override
+				public void onClick(View v) {
+					showToast("메뉴 버튼 3 클릭됨");
+				}
+			});
+		}
+		
+		// 버튼 4 클릭 이벤트 처리
+		Button menuButton4 = menuContainer.findViewById(R.id.menu_button_4);
+		if (menuButton4 != null) {
+			menuButton4.setOnClickListener(new View.OnClickListener() {
+				@Override
+				public void onClick(View v) {
+					showToast("메뉴 버튼 4 클릭됨");
+				}
+			});
+		}
+		
+		// 버튼 5 클릭 이벤트 처리
+		Button menuButton5 = menuContainer.findViewById(R.id.menu_button_5);
+		if (menuButton5 != null) {
+			menuButton5.setOnClickListener(new View.OnClickListener() {
+				@Override
+				public void onClick(View v) {
+					showToast("메뉴 버튼 5 클릭됨");
+				}
+			});
+		}
+		
+		// 버튼 6 클릭 이벤트 처리
+		Button menuButton6 = menuContainer.findViewById(R.id.menu_button_6);
+		if (menuButton6 != null) {
+			menuButton6.setOnClickListener(new View.OnClickListener() {
+				@Override
+				public void onClick(View v) {
+					showToast("메뉴 버튼 6 클릭됨");
+				}
+			});
+		}
+	}
+	
+	// 토스트 메시지 표시 헬퍼 메서드
+	private void showToast(String message) {
+		Toast.makeText(mWnn, message, Toast.LENGTH_SHORT).show();
 	}
 
 	@Override

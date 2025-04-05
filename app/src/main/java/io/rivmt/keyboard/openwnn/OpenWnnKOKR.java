@@ -396,7 +396,9 @@ public class OpenWnnKOKR extends OpenWnn implements HangulEngineListener {
 	@Subscribe
 	public void onInputViewChange(InputViewChangeEvent event) {
 		setInputView(onCreateInputView());
-		setCandidatesView(onCreateCandidatesView());
+		if (mCandidatesViewManager != null) {
+			setCandidatesView(onCreateCandidatesView());
+		}
 		onStartInputView(getCurrentInputEditorInfo(), false);
 	}
 
