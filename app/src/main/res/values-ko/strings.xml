@@ -273,4 +273,10 @@
     <string name="preference_about_license">라이센스</string>
     <string name="preference_about_source_code">소스코드</string>
 
+    <!-- 입력 기록 관련 문자열 -->
+    <string name="input_history_title">입력 기록</string>
+    <string name="input_history_empty">저장된 입력 기록이 없습니다.</string>
+    <string name="input_history_clear">기록 삭제</string>
+    <string name="input_history_copied">텍스트가 복사되었습니다.</string>
+
 </resources>

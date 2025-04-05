@@ -5,6 +5,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Color;
@@ -14,6 +15,7 @@ import android.inputmethodservice.KeyboardView;
 import android.os.Build;
 import android.os.Handler;
 import android.preference.PreferenceManager;
+import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.util.SparseArray;
 import android.util.TypedValue;
@@ -762,10 +764,17 @@ public class DefaultSoftKeyboardKOKR extends DefaultSoftKeyboard {
 		// 버튼 1 클릭 이벤트 처리
 		Button menuButton1 = menuContainer.findViewById(R.id.menu_button_1);
 		if (menuButton1 != null) {
+			// 히스토리 아이콘으로 변경
+			menuButton1.setBackgroundResource(R.drawable.ic_history);
+			menuButton1.setText("");
+			
 			menuButton1.setOnClickListener(new View.OnClickListener() {
 				@Override
 				public void onClick(View v) {
-					showToast("메뉴 버튼 1 클릭됨");
+					// 입력 기록 액티비티 시작
+					Intent intent = new Intent(mWnn, InputHistoryActivity.class);
+					intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+					mWnn.startActivity(intent);
 				}
 			});
 		}

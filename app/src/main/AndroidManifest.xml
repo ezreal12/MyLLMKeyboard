@@ -58,6 +58,10 @@
             android:launchMode="singleInstance"
             android:excludeFromRecents="true"
             android:windowSoftInputMode="stateVisible"/>
+        <activity android:name="io.rivmt.keyboard.openwnn.KOKR.InputHistoryActivity"
+            android:label="@string/input_history_title"
+            android:theme="@style/Theme.AppCompat.Light.NoActionBar"
+            android:exported="false" />
     </application>
 
 </manifest>

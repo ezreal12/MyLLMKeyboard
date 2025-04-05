@@ -28,6 +28,7 @@ import android.view.inputmethod.*;
 
 import org.greenrobot.eventbus.EventBus;
 
+import io.rivmt.keyboard.openwnn.event.CommitComposingTextEvent;
 import io.rivmt.keyboard.openwnn.event.InputKeyEvent;
 import io.rivmt.keyboard.openwnn.event.KeyUpEvent;
 import io.rivmt.keyboard.openwnn.event.OpenWnnEvent;
@@ -246,5 +247,19 @@ public class OpenWnn extends InputMethodService {
      */
     protected void close() {
         if (mConverter != null) { mConverter.close(); }
+    }
+    
+    /**
+     * 텍스트를 입력 커넥션에 커밋합니다.
+     * 이 메서드는 텍스트가 입력될 때마다 호출됩니다.
+     * 
+     * @param text 커밋할 텍스트
+     */
+    public void commitText(String text) {
+        if (mInputConnection != null && text != null) {
+            mInputConnection.commitText(text, 1);
+            // 텍스트 입력 이벤트 발생
+            EventBus.getDefault().post(new CommitComposingTextEvent(text));
+        }
     }
 }

@@ -547,4 +547,10 @@
   <string name="openwnn_korean_source_code" translatable="false"><a href="">https://github.com/RivMt/Openwnn-korean-custom</a></string>
   <string name="preference_keyboard_eink">E-Ink</string>
 
+  <!-- Input History Strings -->
+  <string name="input_history_title">Input History</string>
+  <string name="input_history_empty">No input history found.</string>
+  <string name="input_history_clear">Clear History</string>
+  <string name="input_history_copied">Text copied to clipboard.</string>
+
 </resources>

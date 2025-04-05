@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Handler;
@@ -30,6 +31,7 @@ import io.rivmt.keyboard.openwnn.KOKR.HangulEngine.FinishComposingEvent;
 import io.rivmt.keyboard.openwnn.KOKR.HangulEngine.HangulEngineEvent;
 import io.rivmt.keyboard.openwnn.KOKR.HangulEngine.HangulEngineListener;
 import io.rivmt.keyboard.openwnn.KOKR.HangulEngine.SetComposingEvent;
+import io.rivmt.keyboard.openwnn.KOKR.InputHistoryManager;
 import io.rivmt.keyboard.openwnn.KOKR.preference.KeystrokePreference;
 import io.rivmt.keyboard.openwnn.KOKR.ListLangKeyActionDialogActivity;
 import io.rivmt.keyboard.openwnn.KOKR.TwelveHangulEngine;
@@ -165,6 +167,11 @@ public class OpenWnnKOKR extends OpenWnn implements HangulEngineListener {
 		return mSelf;
 	}
 
+	// 현재 입력 중인 텍스트를 저장하기 위한 변수 
+	private StringBuilder mCurrentInputBuffer = new StringBuilder();
+	private String mCurrentAppName = "";
+	private boolean mShouldSaveInput = false;
+
 	public OpenWnnKOKR() {
 		super();
 		mSelf = this;
@@ -225,6 +232,21 @@ public class OpenWnnKOKR extends OpenWnn implements HangulEngineListener {
 			mHardAlt = 0;
 			updateMetaKeyStateDisplay();
 			updateNumKeyboardShiftState();
+		}
+
+		// 현재 입력 버퍼 초기화
+		mCurrentInputBuffer.setLength(0);
+		mShouldSaveInput = false;
+		
+		// 현재 애플리케이션 정보 가져오기
+		try {
+			if (attribute.packageName != null) {
+				PackageManager pm = getPackageManager();
+				mCurrentAppName = pm.getApplicationLabel(
+						pm.getApplicationInfo(attribute.packageName, 0)).toString();
+			}
+		} catch (Exception e) {
+			mCurrentAppName = "알 수 없음";
 		}
 
 		super.onStartInputView(attribute, restarting);
@@ -306,12 +328,18 @@ public class OpenWnnKOKR extends OpenWnn implements HangulEngineListener {
 
 	@Override
 	public void onFinishInput() {
+		// 입력이 끝날 때 현재까지 입력된 텍스트를 저장
+		saveCurrentInputText(true);
 		resetCharComposition();
 		super.onFinishInput();
 	}
 
 	@Override
-		public void onViewClicked(boolean focusChanged) {
+	public void onViewClicked(boolean focusChanged) {
+		// 포커스가 변경될 때 현재까지 입력된 텍스트를 저장
+		if (focusChanged) {
+			saveCurrentInputText(true);
+		}
 		resetCharComposition();
 		super.onViewClicked(focusChanged);
 	}
@@ -611,7 +639,8 @@ public class OpenWnnKOKR extends OpenWnn implements HangulEngineListener {
 			if(mSpaceResetJohab) {
 				if(mCurrentEngineMode.properties.timeout) {
 					resetCharComposition();
-                    mInputConnection.commitText(" ", 1);
+					mInputConnection.commitText(" ", 1);
+					trackTextInput(" ");
 					return;
 				}
 			}
@@ -619,10 +648,12 @@ public class OpenWnnKOKR extends OpenWnn implements HangulEngineListener {
 			if(mQuickPeriod && mSpace && mCharInput) {
 				mInputConnection.deleteSurroundingText(1, 0);
 				mInputConnection.commitText(". ", 1);
+				trackTextInput(". ");
 				mSpace = false;
 				mCharInput = false;
 			} else {
 				mInputConnection.commitText(" ", 1);
+				trackTextInput(" ");
 				mSpace = true;
 			}
 			shinShift();
@@ -639,7 +670,11 @@ public class OpenWnnKOKR extends OpenWnn implements HangulEngineListener {
 
 	@Subscribe
 	public void onCommitComposingText(CommitComposingTextEvent event) {
-		getCurrentInputConnection().finishComposingText();
+		// 텍스트가 커밋될 때마다 입력 버퍼에 추가
+		if (event.getText() != null && event.getText().length() > 0) {
+			trackTextInput(event.getText());
+		}
+		super.commitText(event.getText());
 	}
 
 	@Override
@@ -669,7 +704,9 @@ public class OpenWnnKOKR extends OpenWnn implements HangulEngineListener {
 				code = Character.toLowerCase(code);
 				if(code == item[0]) {
 					resetCharComposition();
-					mInputConnection.commitText(new String(new char[] {(char) (shift == 0 ? item[1] : item[2])}), 1);
+					String text = new String(new char[] {(char) (shift == 0 ? item[1] : item[2])});
+					mInputConnection.commitText(text, 1);
+					trackTextInput(text);
 					resetCharComposition();
 					return;
 				}
@@ -683,7 +720,9 @@ public class OpenWnnKOKR extends OpenWnn implements HangulEngineListener {
 			return;
 		} else if (direct) {
 			resetCharComposition();
-			mInputConnection.commitText(new String(new char[] {originalCode}), 1);
+			String text = new String(new char[] {originalCode});
+			mInputConnection.commitText(text, 1);
+			trackTextInput(text);
 			resetCharComposition();
 			return;
 		}
@@ -691,7 +730,9 @@ public class OpenWnnKOKR extends OpenWnn implements HangulEngineListener {
 		int inputCode = mHangulEngine.inputCode(Character.toLowerCase(code), shift);
 		if(inputCode != -1) {
 			if(mHangulEngine.inputJamo(inputCode) == 0) {
-				mInputConnection.commitText(new String(new char[] {(char) inputCode}), 1);
+				String text = new String(new char[] {(char) inputCode});
+				mInputConnection.commitText(text, 1);
+				trackTextInput(text);
 				resetCharComposition();
 			}
 		} else {
@@ -704,7 +745,9 @@ public class OpenWnnKOKR extends OpenWnn implements HangulEngineListener {
 					}
 				}
 			}
-			mInputConnection.commitText(new String(new char[]{code}), 1);
+			String text = new String(new char[]{code});
+			mInputConnection.commitText(text, 1);
+			trackTextInput(text);
 			resetCharComposition();
 		}
 	}
@@ -719,7 +762,20 @@ public class OpenWnnKOKR extends OpenWnn implements HangulEngineListener {
 				}
 			}
 		}
-		mInputConnection.commitText(String.valueOf(code), 1);
+		String text = String.valueOf(code);
+		mInputConnection.commitText(text, 1);
+		trackTextInput(text);
+	}
+
+	/**
+	 * 입력된 텍스트를 추적합니다.
+	 * @param text 입력된 텍스트
+	 */
+	private void trackTextInput(String text) {
+		if (text != null && text.length() > 0) {
+			mCurrentInputBuffer.append(text);
+			mShouldSaveInput = true;
+		}
 	}
 
 	public void onLangKey(String action) {
@@ -1062,6 +1118,8 @@ public class OpenWnnKOKR extends OpenWnn implements HangulEngineListener {
 
 	@Override
 	public void hideWindow() {
+		// 키보드가 숨겨질 때 현재까지 입력된 텍스트를 저장
+		saveCurrentInputText(true);
 		mInputViewManager.closing();
 		super.hideWindow();
 	}
@@ -1109,5 +1167,33 @@ public class OpenWnnKOKR extends OpenWnn implements HangulEngineListener {
 
 	public int[][] getAltSymbols() {
 		return mAltLayout;
+	}
+
+	/**
+	 * 현재 입력된 텍스트를 저장
+	 */
+	private void saveCurrentInputText() {
+		saveCurrentInputText(false);
+	}
+	
+	/**
+	 * 현재 입력된 텍스트를 저장
+	 * @param forceGetInputText 입력 필드에서 직접 텍스트를 가져올지 여부
+	 */
+	private void saveCurrentInputText(boolean forceGetInputText) {
+		// 입력 버퍼에 텍스트가 있으면 저장
+		if (mShouldSaveInput && mCurrentInputBuffer.length() > 0) {
+			String text = mCurrentInputBuffer.toString();
+			InputHistoryManager.getInstance(this).saveInputHistory(text, mCurrentAppName);
+			mCurrentInputBuffer.setLength(0);
+			mShouldSaveInput = false;
+		} 
+		// 입력 버퍼에 텍스트가 없지만 강제로 현재 입력 필드의 텍스트를 가져와서 저장
+		else if (forceGetInputText && mInputConnection != null) {
+			CharSequence textBeforeCursor = mInputConnection.getTextBeforeCursor(1000, 0);
+			if (textBeforeCursor != null && textBeforeCursor.length() > 0) {
+				InputHistoryManager.getInstance(this).saveInputHistory(textBeforeCursor.toString(), mCurrentAppName);
+			}
+		}
 	}
 }
