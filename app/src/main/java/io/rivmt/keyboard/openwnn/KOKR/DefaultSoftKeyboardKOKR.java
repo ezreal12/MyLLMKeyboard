@@ -782,10 +782,15 @@ public class DefaultSoftKeyboardKOKR extends DefaultSoftKeyboard {
 		// 버튼 2 클릭 이벤트 처리
 		Button menuButton2 = menuContainer.findViewById(R.id.menu_button_2);
 		if (menuButton2 != null) {
+			// LLM 아이콘으로 변경
+			menuButton2.setBackgroundResource(R.drawable.ic_chat);
+			menuButton2.setText("");
+			
 			menuButton2.setOnClickListener(new View.OnClickListener() {
 				@Override
 				public void onClick(View v) {
-					showToast("메뉴 버튼 2 클릭됨");
+					// LLM 기능을 사용하여 채팅 시작
+					startLlmChat();
 				}
 			});
 		}
@@ -793,10 +798,17 @@ public class DefaultSoftKeyboardKOKR extends DefaultSoftKeyboard {
 		// 버튼 3 클릭 이벤트 처리
 		Button menuButton3 = menuContainer.findViewById(R.id.menu_button_3);
 		if (menuButton3 != null) {
+			// LLM 로그 아이콘으로 변경
+			menuButton3.setBackgroundResource(R.drawable.ic_settings);
+			menuButton3.setText("");
+			
 			menuButton3.setOnClickListener(new View.OnClickListener() {
 				@Override
 				public void onClick(View v) {
-					showToast("메뉴 버튼 3 클릭됨");
+					// LLM 로그 및 설정 액티비티 시작
+					Intent intent = new Intent(mWnn, io.rivmt.keyboard.openwnn.llm.LlmLogViewerActivity.class);
+					intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+					mWnn.startActivity(intent);
 				}
 			});
 		}
@@ -832,6 +844,85 @@ public class DefaultSoftKeyboardKOKR extends DefaultSoftKeyboard {
 					showToast("메뉴 버튼 6 클릭됨");
 				}
 			});
+		}
+	}
+	
+	// LLM 채팅 시작 메서드
+	private void startLlmChat() {
+		// 현재 입력 텍스트 가져오기
+		final String currentInputText;
+		if (mWnn instanceof OpenWnnKOKR) {
+			OpenWnnKOKR ownnk = (OpenWnnKOKR) mWnn;
+			currentInputText = ownnk.getHangulEngine().getComposing();
+		} else {
+			currentInputText = "";
+		}
+		
+		// 입력 텍스트가 비어있는지 확인
+		final String query;
+		if (currentInputText == null || currentInputText.isEmpty()) {
+			// 기본 프롬프트 사용
+			query = "간단한 인사말을 해주세요.";
+			showToast("기본 인사말 요청 중...");
+		} else {
+			// 현재 입력 텍스트를 쿼리로 사용
+			query = currentInputText;
+			showToast("입력 텍스트로 질문 중...");
+			
+			// 현재 입력 텍스트 지우기
+			if (mWnn instanceof OpenWnnKOKR) {
+				// 백스페이스로 모든 글자 지우기
+				for (int i = 0; i < currentInputText.length(); i++) {
+					onKey(KeyEvent.KEYCODE_DEL, null);
+				}
+			}
+		}
+		
+		// LLM API 클라이언트 가져오기
+		io.rivmt.keyboard.openwnn.llm.LlmApiClient apiClient = io.rivmt.keyboard.openwnn.llm.LlmApiClient.getInstance(mWnn);
+		
+		// 로그 매니저 가져오기
+		io.rivmt.keyboard.openwnn.llm.LlmLogManager logManager = io.rivmt.keyboard.openwnn.llm.LlmLogManager.getInstance(mWnn);
+		
+		// 메시지 전송
+		apiClient.sendMessage(query, new io.rivmt.keyboard.openwnn.llm.LlmApiClient.ChatCompletionCallback() {
+			@Override
+			public void onSuccess(String response) {
+				// 응답 받음
+				logManager.addLogMessage("LLM 응답 받음: " + response);
+				
+				// 키보드를 통해 응답 텍스트 입력
+				inputLlmResponse(response);
+			}
+			
+			@Override
+			public void onFailure(String errorMessage) {
+				// 오류 발생
+				logManager.addLogMessage("LLM 오류: " + errorMessage);
+				showToast("오류: " + errorMessage);
+			}
+		});
+	}
+	
+	// LLM 응답 입력 메서드
+	private void inputLlmResponse(final String response) {
+		// 응답이 비어있는지 확인
+		if (response == null || response.isEmpty()) {
+			showToast("응답이 비어있습니다");
+			return;
+		}
+		
+		// 토스트 표시
+		showToast("LLM 응답 입력 중...");
+		
+		// 현재 스레드에서 응답 입력 (키보드 입력 에뮬레이션)
+		for (int i = 0; i < response.length(); i++) {
+			final char c = response.charAt(i);
+			
+			// 일반 문자인 경우 InputConnection을 통해 직접 텍스트 전송
+			if (mWnn instanceof OpenWnnKOKR) {
+				((OpenWnnKOKR) mWnn).commitText(String.valueOf(c));
+			}
 		}
 	}
 	

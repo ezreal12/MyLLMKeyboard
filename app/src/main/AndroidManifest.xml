@@ -7,6 +7,7 @@
 
     <uses-permission xmlns:android="http://schemas.android.com/apk/res/android"
         android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:icon="@mipmap/ic_launcher"
@@ -60,6 +61,10 @@
             android:windowSoftInputMode="stateVisible"/>
         <activity android:name="io.rivmt.keyboard.openwnn.KOKR.InputHistoryActivity"
             android:label="@string/input_history_title"
+            android:theme="@style/Theme.AppCompat.Light.NoActionBar"
+            android:exported="false" />
+        <activity android:name="io.rivmt.keyboard.openwnn.llm.LlmLogViewerActivity"
+            android:label="LLM 로그 및 설정"
             android:theme="@style/Theme.AppCompat.Light.NoActionBar"
             android:exported="false" />
     </application>

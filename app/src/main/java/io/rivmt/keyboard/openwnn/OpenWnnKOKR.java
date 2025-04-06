@@ -1196,4 +1196,17 @@ public class OpenWnnKOKR extends OpenWnn implements HangulEngineListener {
 			}
 		}
 	}
+
+	/**
+	 * 편집 필드에 텍스트 직접 입력
+	 * @param text 입력할 텍스트
+	 */
+	public void commitText(String text) {
+		if (text == null || text.isEmpty()) return;
+		
+		// 입력 커넥션을 통해 텍스트 입력
+		if (mInputConnection != null) {
+			mInputConnection.commitText(text, 1);
+		}
+	}
 }
