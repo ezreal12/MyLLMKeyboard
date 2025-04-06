@@ -559,6 +559,8 @@ public class OpenWnnKOKR extends OpenWnn implements HangulEngineListener {
 			}
 			mAltPressing   = true;
 			updateMetaKeyStateDisplay();
+			// ALT 키 이벤트를 소비하여 시스템이 다른 입력기로 전환하지 않도록 함
+			event.setCancelled(true);
 			return;
 
 		case KeyEvent.KEYCODE_SHIFT_LEFT:
@@ -779,11 +781,10 @@ public class OpenWnnKOKR extends OpenWnn implements HangulEngineListener {
 	}
 
 	public void onLangKey(String action) {
-		InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-		IBinder token = Objects.requireNonNull(getWindow().getWindow()).getAttributes().token;
-
 		SharedPreferences pref = PreferenceManager.getDefaultSharedPreferences(this);
 		SharedPreferences.Editor editor = pref.edit();
+		IBinder token = getWindow().getWindow().getAttributes().token;
+		InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
 
 		switch(action) {
 		case LANGKEY_LIST_ACTIONS:
@@ -797,15 +798,9 @@ public class OpenWnnKOKR extends OpenWnn implements HangulEngineListener {
 			break;
 
 		case LANGKEY_SWITCH_NEXT_METHOD:
-			if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) {
-				assert imm != null;
-				if (mInput) {
-					mInput = false;
-					imm.switchToLastInputMethod(token);
-				} else {
-					imm.switchToNextInputMethod(token, false);
-				}
-			}
+			// 다른 키보드로 전환되지 않고 내부적으로만 처리하도록 수정
+			// 한/영 전환으로 대체
+			((DefaultSoftKeyboardKOKR) mInputViewManager).nextLanguage();
 			break;
 
 		case LANGKEY_LIST_METHODS:

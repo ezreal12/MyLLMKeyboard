@@ -849,6 +849,23 @@ public class DefaultSoftKeyboardKOKR extends DefaultSoftKeyboard {
 	
 	// LLM 채팅 시작 메서드
 	private void startLlmChat() {
+		// LLM API 클라이언트 가져오기
+		io.rivmt.keyboard.openwnn.llm.LlmApiClient apiClient = io.rivmt.keyboard.openwnn.llm.LlmApiClient.getInstance(mWnn);
+		
+		// API 키가 설정되어 있는지 확인
+		SharedPreferences pref = PreferenceManager.getDefaultSharedPreferences(mWnn);
+		String apiKey = pref.getString("llm_api_key", "");
+		
+		if (apiKey.isEmpty()) {
+			showToast("API 키가 설정되어 있지 않습니다. 설정에서 API 키를 입력해주세요.");
+			
+			// 설정 화면으로 이동
+			Intent intent = new Intent(mWnn, io.rivmt.keyboard.openwnn.llm.LlmLogViewerActivity.class);
+			intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+			mWnn.startActivity(intent);
+			return;
+		}
+		
 		// 현재 입력 텍스트 가져오기
 		final String currentInputText;
 		if (mWnn instanceof OpenWnnKOKR) {
@@ -878,30 +895,36 @@ public class DefaultSoftKeyboardKOKR extends DefaultSoftKeyboard {
 			}
 		}
 		
-		// LLM API 클라이언트 가져오기
-		io.rivmt.keyboard.openwnn.llm.LlmApiClient apiClient = io.rivmt.keyboard.openwnn.llm.LlmApiClient.getInstance(mWnn);
-		
 		// 로그 매니저 가져오기
 		io.rivmt.keyboard.openwnn.llm.LlmLogManager logManager = io.rivmt.keyboard.openwnn.llm.LlmLogManager.getInstance(mWnn);
 		
-		// 메시지 전송
-		apiClient.sendMessage(query, new io.rivmt.keyboard.openwnn.llm.LlmApiClient.ChatCompletionCallback() {
-			@Override
-			public void onSuccess(String response) {
-				// 응답 받음
-				logManager.addLogMessage("LLM 응답 받음: " + response);
+		// 요청 로그 추가
+		logManager.addLogMessage("LLM 요청: " + query);
+		
+		try {
+			// 메시지 전송
+			apiClient.sendMessage(query, new io.rivmt.keyboard.openwnn.llm.LlmApiClient.ChatCompletionCallback() {
+				@Override
+				public void onSuccess(String response) {
+					// 응답 받음
+					logManager.addLogMessage("LLM 응답 받음: " + response);
+					
+					// 키보드를 통해 응답 텍스트 입력
+					inputLlmResponse(response);
+				}
 				
-				// 키보드를 통해 응답 텍스트 입력
-				inputLlmResponse(response);
-			}
-			
-			@Override
-			public void onFailure(String errorMessage) {
-				// 오류 발생
-				logManager.addLogMessage("LLM 오류: " + errorMessage);
-				showToast("오류: " + errorMessage);
-			}
-		});
+				@Override
+				public void onFailure(String errorMessage) {
+					// 오류 발생
+					logManager.addLogMessage("LLM 오류: " + errorMessage);
+					showToast("오류: " + errorMessage);
+				}
+			});
+		} catch (Exception e) {
+			// 예외 처리
+			logManager.addLogMessage("LLM 예외: " + e.getMessage());
+			showToast("오류: " + e.getMessage());
+		}
 	}
 	
 	// LLM 응답 입력 메서드
