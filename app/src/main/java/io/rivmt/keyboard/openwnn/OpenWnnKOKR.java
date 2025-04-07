@@ -11,6 +11,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.preference.PreferenceManager;
 import android.text.method.MetaKeyKeyListener;
+import android.util.Log;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
@@ -1123,6 +1124,17 @@ public class OpenWnnKOKR extends OpenWnn implements HangulEngineListener {
 	public void onDestroy() {
 		super.onDestroy();
 		EventBus.getDefault().unregister(this);
+		
+		// 클립보드 관리자 리소스 정리
+		try {
+			io.rivmt.keyboard.openwnn.clipboard.ClipboardManager clipboardManager = 
+				io.rivmt.keyboard.openwnn.clipboard.ClipboardManager.getInstance(this);
+			if (clipboardManager != null) {
+				clipboardManager.destroy();
+			}
+		} catch (Exception e) {
+			Log.e("OpenWnnKOKR", "클립보드 관리자 정리 오류", e);
+		}
 	}
 
 	@Override

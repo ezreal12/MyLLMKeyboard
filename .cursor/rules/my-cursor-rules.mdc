@@ -1,0 +1,6 @@
+---
+description: 
+globs: 
+alwaysApply: true
+---
+이 프로젝트는 ADB가 설치되어 있으며 바로 빌드가 가능합니다. 소스코드를 수정 후 gradlew를 이용하여 빌드 테스트를 하세요.

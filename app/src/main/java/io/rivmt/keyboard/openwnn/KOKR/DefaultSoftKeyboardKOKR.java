@@ -17,6 +17,7 @@ import android.os.Handler;
 import android.preference.PreferenceManager;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
+import android.util.Log;
 import android.util.SparseArray;
 import android.util.TypedValue;
 import android.view.KeyEvent;
@@ -38,6 +39,7 @@ import io.rivmt.keyboard.openwnn.event.*;
 import io.rivmt.keyboard.openwnn.OpenWnnKOKR;
 import io.rivmt.keyboard.openwnn.R;
 import io.rivmt.keyboard.openwnn.event.SoftKeyLongPressEvent;
+import io.rivmt.keyboard.openwnn.clipboard.ClipboardManagerView;
 
 public class DefaultSoftKeyboardKOKR extends DefaultSoftKeyboard {
 
@@ -441,6 +443,12 @@ public class DefaultSoftKeyboardKOKR extends DefaultSoftKeyboard {
 
 	}
 
+	// 클립보드 관리 뷰
+	private ClipboardManagerView clipboardManagerView;
+	
+	// 클립보드 뷰 표시 여부
+	private boolean isClipboardViewVisible = false;
+
 	public DefaultSoftKeyboardKOKR(OpenWnn parent) {
 		mWnn = parent;
 		mCurrentLanguage = mLanguageCycleTable[mCurrentLanguageIndex];
@@ -711,6 +719,13 @@ public class DefaultSoftKeyboardKOKR extends DefaultSoftKeyboard {
 		// 메뉴 버튼 초기화
 		initMenuButtons();
 		
+		// 클립보드 관리 뷰 초기화
+		if (parent instanceof OpenWnnKOKR) {
+			clipboardManagerView = new io.rivmt.keyboard.openwnn.clipboard.ClipboardManagerView(
+					parent, (OpenWnnKOKR)parent);
+			clipboardManagerView.setOnKeyboardReturnListener(() -> showKeyboardView());
+		}
+		
 		boolean initialLaunch = pref.getBoolean("initial_launch", true);
 		if(initialLaunch) {
 			final View help = parent.getLayoutInflater().inflate(R.layout.initial_launch_helper, null);
@@ -782,15 +797,15 @@ public class DefaultSoftKeyboardKOKR extends DefaultSoftKeyboard {
 		// 버튼 2 클릭 이벤트 처리
 		Button menuButton2 = menuContainer.findViewById(R.id.menu_button_2);
 		if (menuButton2 != null) {
-			// LLM 아이콘으로 변경
-			menuButton2.setBackgroundResource(R.drawable.ic_chat);
+			// 클립보드 아이콘으로 변경
+			menuButton2.setBackgroundResource(R.drawable.ic_menu_paste_dark);
 			menuButton2.setText("");
 			
 			menuButton2.setOnClickListener(new View.OnClickListener() {
 				@Override
 				public void onClick(View v) {
-					// LLM 기능을 사용하여 채팅 시작
-					startLlmChat();
+					// 클립보드 관리 화면 표시
+					showClipboardView();
 				}
 			});
 		}
@@ -847,108 +862,85 @@ public class DefaultSoftKeyboardKOKR extends DefaultSoftKeyboard {
 		}
 	}
 	
-	// LLM 채팅 시작 메서드
-	private void startLlmChat() {
-		// LLM API 클라이언트 가져오기
-		io.rivmt.keyboard.openwnn.llm.LlmApiClient apiClient = io.rivmt.keyboard.openwnn.llm.LlmApiClient.getInstance(mWnn);
+	/**
+	 * 클립보드 관리 화면 표시
+	 */
+	private void showClipboardView() {
+		if (clipboardManagerView == null || mMainView == null) return;
 		
-		// API 키가 설정되어 있는지 확인
-		SharedPreferences pref = PreferenceManager.getDefaultSharedPreferences(mWnn);
-		String apiKey = pref.getString("llm_api_key", "");
-		
-		if (apiKey.isEmpty()) {
-			showToast("API 키가 설정되어 있지 않습니다. 설정에서 API 키를 입력해주세요.");
-			
-			// 설정 화면으로 이동
-			Intent intent = new Intent(mWnn, io.rivmt.keyboard.openwnn.llm.LlmLogViewerActivity.class);
-			intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-			mWnn.startActivity(intent);
-			return;
-		}
-		
-		// 현재 입력 텍스트 가져오기
-		final String currentInputText;
-		if (mWnn instanceof OpenWnnKOKR) {
-			OpenWnnKOKR ownnk = (OpenWnnKOKR) mWnn;
-			currentInputText = ownnk.getHangulEngine().getComposing();
-		} else {
-			currentInputText = "";
-		}
-		
-		// 입력 텍스트가 비어있는지 확인
-		final String query;
-		if (currentInputText == null || currentInputText.isEmpty()) {
-			// 기본 프롬프트 사용
-			query = "간단한 인사말을 해주세요.";
-			showToast("기본 인사말 요청 중...");
-		} else {
-			// 현재 입력 텍스트를 쿼리로 사용
-			query = currentInputText;
-			showToast("입력 텍스트로 질문 중...");
-			
-			// 현재 입력 텍스트 지우기
-			if (mWnn instanceof OpenWnnKOKR) {
-				// 백스페이스로 모든 글자 지우기
-				for (int i = 0; i < currentInputText.length(); i++) {
-					onKey(KeyEvent.KEYCODE_DEL, null);
-				}
-			}
-		}
-		
-		// 로그 매니저 가져오기
-		io.rivmt.keyboard.openwnn.llm.LlmLogManager logManager = io.rivmt.keyboard.openwnn.llm.LlmLogManager.getInstance(mWnn);
-		
-		// 요청 로그 추가
-		logManager.addLogMessage("LLM 요청: " + query);
-		
+		// 시스템 클립보드 확인
 		try {
-			// 메시지 전송
-			apiClient.sendMessage(query, new io.rivmt.keyboard.openwnn.llm.LlmApiClient.ChatCompletionCallback() {
-				@Override
-				public void onSuccess(String response) {
-					// 응답 받음
-					logManager.addLogMessage("LLM 응답 받음: " + response);
-					
-					// 키보드를 통해 응답 텍스트 입력
-					inputLlmResponse(response);
-				}
-				
-				@Override
-				public void onFailure(String errorMessage) {
-					// 오류 발생
-					logManager.addLogMessage("LLM 오류: " + errorMessage);
-					showToast("오류: " + errorMessage);
-				}
-			});
+			io.rivmt.keyboard.openwnn.clipboard.ClipboardManager clipboardManager = 
+					io.rivmt.keyboard.openwnn.clipboard.ClipboardManager.getInstance(mWnn);
+			// 현재 시스템 클립보드 확인
+			clipboardManager.checkSystemClipboard();
 		} catch (Exception e) {
-			// 예외 처리
-			logManager.addLogMessage("LLM 예외: " + e.getMessage());
-			showToast("오류: " + e.getMessage());
-		}
-	}
-	
-	// LLM 응답 입력 메서드
-	private void inputLlmResponse(final String response) {
-		// 응답이 비어있는지 확인
-		if (response == null || response.isEmpty()) {
-			showToast("응답이 비어있습니다");
-			return;
+			Log.e("DefaultSoftKeyboardKOKR", "클립보드 접근 오류", e);
 		}
 		
-		// 토스트 표시
-		showToast("LLM 응답 입력 중...");
+		// 키보드 뷰를 숨기고 클립보드 뷰 표시
+		if (mKeyboardView != null) {
+			mKeyboardView.setVisibility(View.GONE);
+		}
 		
-		// 현재 스레드에서 응답 입력 (키보드 입력 에뮬레이션)
-		for (int i = 0; i < response.length(); i++) {
-			final char c = response.charAt(i);
-			
-			// 일반 문자인 경우 InputConnection을 통해 직접 텍스트 전송
-			if (mWnn instanceof OpenWnnKOKR) {
-				((OpenWnnKOKR) mWnn).commitText(String.valueOf(c));
+		if (mNumKeyboardView != null) {
+			mNumKeyboardView.setVisibility(View.GONE);
+		}
+		
+		// 클립보드 목록 갱신
+		clipboardManagerView.refreshClipboardList();
+		
+		// 클립보드 뷰를 메인 레이아웃에 추가
+		ViewGroup mainLayout = (ViewGroup) mMainView.getParent();
+		View clipboardRoot = clipboardManagerView.getRootView();
+		
+		// 클립보드 뷰가 이미 추가되어 있는지 확인
+		boolean isAlreadyAdded = false;
+		for (int i = 0; i < mainLayout.getChildCount(); i++) {
+			if (mainLayout.getChildAt(i) == clipboardRoot) {
+				isAlreadyAdded = true;
+				break;
 			}
 		}
+		
+		if (!isAlreadyAdded) {
+			// 클립보드 뷰의 부모가 있으면 제거
+			if (clipboardRoot.getParent() != null) {
+				((ViewGroup) clipboardRoot.getParent()).removeView(clipboardRoot);
+			}
+			
+			// 클립보드 뷰 추가
+			mainLayout.addView(clipboardRoot);
+		}
+		
+		clipboardRoot.setVisibility(View.VISIBLE);
+		isClipboardViewVisible = true;
 	}
 	
+	/**
+	 * 키보드 화면으로 돌아가기
+	 */
+	private void showKeyboardView() {
+		if (mMainView == null) return;
+		
+		// 클립보드 뷰 숨기기
+		if (clipboardManagerView != null) {
+			View clipboardRoot = clipboardManagerView.getRootView();
+			clipboardRoot.setVisibility(View.GONE);
+		}
+		
+		// 키보드 뷰 표시
+		if (mKeyboardView != null) {
+			mKeyboardView.setVisibility(View.VISIBLE);
+		}
+		
+		if (mNumKeyboardView != null) {
+			mNumKeyboardView.setVisibility(View.VISIBLE);
+		}
+		
+		isClipboardViewVisible = false;
+	}
+
 	// 토스트 메시지 표시 헬퍼 메서드
 	private void showToast(String message) {
 		Toast.makeText(mWnn, message, Toast.LENGTH_SHORT).show();
